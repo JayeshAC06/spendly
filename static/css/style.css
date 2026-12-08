@@ -718,3 +718,8 @@ a { color: inherit; text-decoration: none; }
     .hero-actions .btn-primary { width: 100%; }
     .mock-stats { grid-template-columns: 1fr; }
 }
+
+/* Keep the Profile link visible on small screens (must follow the rule above) */
+@media (max-width: 600px) {
+    .nav-links a.nav-profile { display: inline-block; }
+}

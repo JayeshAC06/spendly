@@ -1,12 +1,17 @@
 import os
 import sqlite3
+from datetime import datetime
+from functools import wraps
 
 from flask import Flask, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import (
     create_user,
+    get_category_breakdown,
     get_db,
+    get_expense_summary,
+    get_recent_expenses,
     get_user_by_email,
     get_user_by_id,
     init_db,
@@ -47,9 +52,34 @@ def get_current_user():
     return user
 
 
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if get_current_user() is None:
+            return redirect(url_for("login"))
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
 @app.context_processor
 def inject_current_user():
     return {"current_user": get_current_user()}
+
+
+@app.template_filter("inr")
+def format_inr(value):
+    return f"₹{float(value or 0):,.2f}"
+
+
+@app.template_filter("friendly_date")
+def format_friendly_date(value):
+    if not value:
+        return ""
+    try:
+        return datetime.strptime(str(value)[:10], "%Y-%m-%d").strftime("%d %b %Y")
+    except ValueError:
+        return str(value)
 
 
 # ------------------------------------------------------------------ #
@@ -140,8 +170,21 @@ def logout():
 
 
 @app.route("/profile")
+@login_required
 def profile():
-    return "Profile page — coming in Step 4"
+    user = get_current_user()
+    user_id = user["id"]
+    return render_template(
+        "profile.html",
+        user={
+            "name": user["name"],
+            "email": user["email"],
+            "member_since": user["created_at"],
+        },
+        summary=get_expense_summary(user_id),
+        categories=get_category_breakdown(user_id),
+        recent=get_recent_expenses(user_id, limit=10),
+    )
 
 
 @app.route("/expenses/add")

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Profile — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+
+    <header class="profile-header">
+        <h1 class="profile-title">Your profile</h1>
+    </header>
+
+    <section class="profile-card" aria-labelledby="account-heading">
+        <h2 id="account-heading" class="profile-heading">Account</h2>
+        <dl class="profile-account">
+            <div>
+                <dt>Name</dt>
+                <dd>{{ user.name }}</dd>
+            </div>
+            <div>
+                <dt>Email</dt>
+                <dd>{{ user.email }}</dd>
+            </div>
+            <div>
+                <dt>Member since</dt>
+                <dd>{{ user.member_since|friendly_date }}</dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="profile-stats" aria-label="Spending summary">
+        <div class="profile-stat">
+            <span class="profile-stat-label">Total spent</span>
+            <span class="profile-stat-value">{{ summary.total|inr }}</span>
+        </div>
+        <div class="profile-stat">
+            <span class="profile-stat-label">Expenses</span>
+            <span class="profile-stat-value">{{ summary.count }}</span>
+        </div>
+        <div class="profile-stat">
+            <span class="profile-stat-label">Last expense</span>
+            <span class="profile-stat-value profile-stat-date">
+                {% if summary.latest_date %}{{ summary.latest_date|friendly_date }}{% else %}No expenses yet{% endif %}
+            </span>
+        </div>
+    </section>
+
+    <section class="profile-card" aria-labelledby="category-heading">
+        <h2 id="category-heading" class="profile-heading">Spending by category</h2>
+        {% if categories %}
+        <ul class="category-list">
+            {% for c in categories %}
+            <li class="category-item">
+                <div class="category-row">
+                    <span class="category-name">{{ c.category }}</span>
+                    <span class="category-meta">{{ c.count }} {{ "expense" if c.count == 1 else "expenses" }}</span>
+                    <span class="category-total">{{ c.total|inr }}</span>
+                </div>
+                {% set pct = (c.total / summary.total * 100)|round(1) if summary.total else 0 %}
+                <div class="category-bar" role="img" aria-label="{{ pct }}% of total spending">
+                    <div class="category-bar-fill" style="width: {{ pct }}%"></div>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="profile-empty">No spending to break down yet.</p>
+        {% endif %}
+    </section>
+
+    <section class="profile-card" aria-labelledby="recent-heading">
+        <h2 id="recent-heading" class="profile-heading">Recent expenses</h2>
+        {% if recent %}
+        <table class="expense-table">
+            <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Description</th>
+                    <th scope="col">Category</th>
+                    <th scope="col" class="col-amount">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in recent %}
+                <tr>
+                    <td data-label="Date">{{ e.date|friendly_date }}</td>
+                    <td data-label="Description">{{ e.description or "—" }}</td>
+                    <td data-label="Category">{{ e.category }}</td>
+                    <td data-label="Amount" class="col-amount">{{ e.amount|inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="profile-empty">
+            <p>You haven't added any expenses yet.</p>
+            <a href="{{ url_for('add_expense') }}" class="btn-primary">Add your first expense</a>
+        </div>
+        {% endif %}
+    </section>
+
+</div>
+{% endblock %}
